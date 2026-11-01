@@ -1,6 +1,5 @@
 import PlayIcon from './assets/images/icon-play.svg';
 import PauseIcon from './assets/images/icon-pause.svg'
-import ColonImage from './assets/images/colon-image.svg';
 import MusicIcon from './assets/images/icon-music.svg';
 import SettingIcon from './assets/images/icon-settings.svg';
 import ReloadIcon from './assets/images/relaod-icon.svg';
@@ -9,6 +8,7 @@ import PlusIcon from './assets/images/icon-plus.svg';
 import MinusIcon from './assets/images/icon-minus.svg';
 import CloseIcon from './assets/images/icon-close.svg';
 import PassIcon from './assets/images/icon-pass.svg';
+import FireIcon  from './assets/images/icon-fire.svg';
 
 import './App.css';
 import { useState, useRef, useEffect, use } from 'react';
@@ -16,20 +16,20 @@ import { playSound } from 'react-sounds';
 import { initTabSafeTimers } from '@vorthain/tab-safe-timers';
 import { PictureInPicture } from 'popup-flutuante-react';
 
+import Background from './components/Background';
+import Timer from './components/Timer';
+
 function App() {
-  const [bgPosition, setBgPosition] = useState('0% 50%');
   const [mode, setMode] = useState('Pomodoro');
   const [pomoCount, setPomoCount] = useState(0);
-  const [minutes, setMinutes] = useState(25);
-  const [seconds, setSeconds] = useState(0);
   const [isPaused, setIsPaused] = useState(true);
-  const [progressBar, setProgressBar] = useState(850);
   const [autoStart, setAutoStart] = useState(true);
   const [selectedTheme, setSelectedTheme] = useState(['2E1C5B', '5E1C7B', 'C86272']);
   const [config, setConfig] = useState(false);
   const [timerPomo, setTimerPomo] = useState(25);
   const [timerSB, setTimerSB] = useState(5);
   const [timerLB, setTimerLB] = useState(15);
+  const [key, setKey] = useState(0);
 
   const [floatingScreen, setFloatingScreen] = useState(false);
 
@@ -39,30 +39,7 @@ function App() {
 
   useEffect(() => {
     getTimer(mode);
-    setIsPaused(autoStart ? isPaused : true);
-    setProgressBar(850);
-    changeBackground(mode);
   }, [mode])
-
-  function useInterval(callback, delay) {
-    const savedCallback = useRef();
-  
-    useEffect(() => {
-      savedCallback.current = callback;
-    }, [callback]);
-  
-    useEffect(() => {
-      function tick() {
-        savedCallback.current();
-      }
-      if (delay !== null) {
-        let id = setInterval(tick, delay);
-        return () => clearInterval(id);
-      }
-    }, [delay]);
-  }
-
-  useInterval(startTimer, 1000)
 
   const timers =[timerPomo, timerSB, timerLB];
   const modes = ['Pomodoro', 'Short Break', 'Long Break'];
@@ -73,7 +50,7 @@ function App() {
     ['0A6085', '96C6AE', 'FC57B2']
   ];
 
-  function changeMode(mode) {
+  function changeMode() {
     switch (mode) {
       case 'Pomodoro': 
         if (pomoCount < 1) {
@@ -93,22 +70,6 @@ function App() {
         setMode('Pomodoro');
         break;
     }
-
-  }
-
-  function changeBackground(option) {
-    switch (option) {
-      case 'Pomodoro': 
-        setBgPosition('0% 50%');
-        break;
-      
-      case 'Short Break': 
-        setBgPosition('50% 50%');
-        break;
-      
-      default: 
-        setBgPosition('100% 50%')
-    }
   }
 
   function changeOptionTimer(button, option) {
@@ -118,35 +79,16 @@ function App() {
       allButtons.map((e) => e.className = 'button button-timer');
       button.className += ' selected';
       
-      changeBackground(option);
       setMode(option);
       playSound('ui/panel_expand', {volume: 0.4});
       getTimer(option);
+      setIsPaused(true);
     }
   }
 
   function getTimer(mode) {
     const index = modes.indexOf(mode);
-    setMinutes(timers[index]);
-    setSeconds(0);
-  }
-
-  function startTimer() {
-    if (!isPaused) {
-      if (seconds - 1 < 0) {
-        if (minutes-1 < 0) {
-          changeMode(mode);
-          playSound('notification/completed');
-        } else {
-          setMinutes(minutes-1);
-          setSeconds(59);
-        }
-      } else {
-        setSeconds(seconds - 1);
-      }
-      
-      changeProgressBar();
-    }
+    return timers[index];
   }
 
   function formatTimer(time) {
@@ -157,20 +99,10 @@ function App() {
     return time;
   }
 
-  function changeProgressBar() {
-    const total = 850;
-    const index = modes.indexOf(mode);
-    const maxSeconds = timers[index] * 60;
-    const percent = 100 / maxSeconds; 
-    const currentProgress = progressBar - (total * percent/100);
-    
-    setProgressBar(currentProgress);
-  }
-
   function reloadTimer(mode) {
     getTimer(mode);
     setIsPaused(true);
-    setProgressBar(850);
+    setKey(key+1);
   }
 
   function getModeTimer(mode) {
@@ -186,7 +118,10 @@ function App() {
   }
 
   return (
-    <div className='background' style={{ backgroundPosition: `${bgPosition}`, backgroundImage: `linear-gradient(to bottom right, #${selectedTheme[0]}, #${selectedTheme[1]}, #${selectedTheme[2]}, #${selectedTheme[2]})`}}>
+    <Background 
+      mode={mode}
+      theme={selectedTheme}
+    >      
       <div className={`app`}>
         <header className="header">
           <h1>Pomoclock</h1>
@@ -279,17 +214,12 @@ function App() {
                 })
               } 
             </ul>
-            <div className='timer'>
-              <div className='numbers'>
-                <p className='minute'>{formatTimer(minutes)}</p>
-                <img className='colon' src={ColonImage}/>
-                <p className='seconds'>{formatTimer(seconds)}</p>
-              </div>
-              <svg className='circle' width='100%' height='100%'>
-                <circle className='circular-progress' cx='50%' cy='50%' r='46%' style={{strokeDasharray: 850, strokeDashoffset: `${850 - progressBar}`}}/>
-                <circle className='circle-background' cx='50%' cy='50%' r='46%'/>
-              </svg>
-            </div>
+            <Timer 
+              key={key}
+              isPaused={isPaused} 
+              defaultMinutes={getTimer(mode)}
+              changeMode={changeMode}
+            />
             <div className='buttons-timer'>
               <button className='button side-button' onClick={() => {
                 playSound('ui/pop_close', {volume: 0.1});
@@ -313,6 +243,10 @@ function App() {
           </div>
         </main>
         <footer className="footer">
+          <div className='option-side'>
+              0
+              <img src={FireIcon} alt="fire icon" />
+          </div>
           <ul className='options'>
             <li><button className='button' onClick={() => {
               playSound('ui/item_select', {volume: 0.1});
@@ -320,6 +254,10 @@ function App() {
             }}><img className='icon' src={config ? CloseIcon : SettingIcon} /></button></li>
             <li><button className='button'><img className='icon' src={MusicIcon} onClick={() => {}}/></button></li>
           </ul>
+          <button className='button option-side disable'>
+            0
+            <img src={FireIcon} alt="fire icon" />
+          </button>
         </footer>
         <PictureInPicture
           isOpen={floatingScreen}
@@ -327,11 +265,17 @@ function App() {
           width='320'
           height='240'
         >
-          <div className='floating-screen' style={{ backgroundPosition: `${bgPosition}`, backgroundImage: `linear-gradient(to bottom right, #${selectedTheme[0]}, #${selectedTheme[1]}, #${selectedTheme[2]}, #${selectedTheme[2]})`}}>
+          <Background>
             <header className="header floating-header">
               <h1>{mode}</h1>
             </header>
-            <div className='timer floating-timer'>
+            <Timer 
+              key={key}
+              isPaused={isPaused} 
+              defaultMinutes={getTimer(mode)}
+              changeMode={changeMode}
+            />
+            {/* <div className='timer floating-timer'>
               <div className='numbers floating-numbers'>
                 <p className='minute'>{formatTimer(minutes)}</p>
                 <img className='colon' src={ColonImage}/>
@@ -341,7 +285,7 @@ function App() {
                 <circle className='circular-progress' cx='50%' cy='50%' r='46%' style={{strokeDasharray: 850, strokeDashoffset: `${850 - progressBar}`}}/>
                 <circle className='circle-background' cx='50%' cy='50%' r='46%'/>
               </svg>
-            </div>
+            </div> */}
             <div className='buttons-timer floating-button-timer'>
               <button className='button side-button' onClick={() => changeMode(mode)}>
                 <img className='icon' src={PassIcon}/>
@@ -358,10 +302,10 @@ function App() {
                 <img className='icon' src={ReloadIcon}/>
               </button>
             </div>
-          </div>  
+          </Background>
         </PictureInPicture>
       </div>
-    </div>
+    </Background>
   );
 }
 

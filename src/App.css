@@ -11,16 +11,7 @@
   --font: "ADLaM Display"
 }
 
-.background {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100vh;
-  width: 100vw;
-  background-size: 300% 300%;
-  background-position: 0% 50%;
-  transition: all 1s ease-in-out;
-}
+
 
 @keyframes background2 {
   0% {
@@ -44,6 +35,10 @@
   align-items: center;
   justify-content: center;
   gap: 16px;
+}
+
+.disable {
+  opacity: 0;
 }
 
 .App-logo {
@@ -417,10 +412,23 @@
 
 .footer {
   width: 64px;
-  height: 100%;
+  height: 560px;
   max-height: 85vh;
   display: flex;
+  justify-content: space-between;
+  flex-direction: column;
+}
+
+.option-side {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  display: flex;
   justify-content: center;
+  align-items: center;
+
+  color: var(--white);
+  font-family: var(--font);
+  font-size: 24px;
 }
 
 .options {
